@@ -26,6 +26,8 @@ jobs:
             docker rm -f "$CONTAINER_NAME" >/dev/null 2>&1 || true
           }
 
+          trap cleanup EXIT        
+
           docker run -d --name "$CONTAINER_NAME" -p "${HOST_PORT}:80" vote-smoke-test
 
           deadline=$((SECONDS + 60))
@@ -33,14 +35,12 @@ jobs:
           while [ "$SECONDS" -lt "$deadline" ]; do
             status_code=$(curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:${HOST_PORT}/" || true)
             if [ "$status_code" = "200" ]; then
-              echo "Vote app responded with HTTP 200."
-              cleanup
-              exit 0
+             echo "Vote app responded with HTTP 200."
+             exit 0
             fi
             sleep 2
           done
 
           echo "Timed out waiting for HTTP 200 (last status: ${status_code:-none}). Container logs:"
           docker logs "$CONTAINER_NAME" || true
-          cleanup
           exit 1
