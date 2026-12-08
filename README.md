@@ -1,65 +1,40 @@
 # Example Voting App
 
-A simple distributed application running across multiple Docker containers.
+# Vote App Pull-Request Docker Smoke Test
 
-## Getting started
+## What This Check Verifies
 
-Download [Docker Desktop](https://www.docker.com/products/docker-desktop) for Mac or Windows. [Docker Compose](https://docs.docker.com/compose) will be automatically installed. On Linux, make sure you have the latest version of [Compose](https://docs.docker.com/compose/install/).
+The GitHub Actions workflow (`.github/workflows/vote-smoke-test.yml`) runs on pull requests and verifies that the `vote` service Docker image builds and serves traffic:
 
-This solution uses Python, Node.js, .NET, with Redis for messaging and Postgres for storage.
+1. Builds `./vote/Dockerfile` using `./vote` as the build context.
+2. Starts a container from the newly built image with container port `80` mapped to host port `8080`.
+3. Retries `GET http://127.0.0.1:8080/` within a bounded 60-second timeout until the container returns **HTTP 200**.
+4. Prints container logs if the HTTP check fails, then removes the test container before exiting.
 
-Run in this directory to build and run the app:
+## Baseline and Workflow Details
 
-```shell
-docker compose up
+- **Baseline commit:** `63e9150ca17af4ed05880d4245e486481f73fcb4`
+- **Workflow implementation commit:** `8ed03ed875393a9450fb6451ef26ada3966c3d92*
+- **GitHub Actions runner:** `ubuntu-24.04`
+
+## How to Rerun It
+
+- **In GitHub Actions:** Push a new commit to the `assessment-ci` branch, synchronize the pull request, or click **Re-run all jobs** on the **Vote Docker Smoke Test** workflow run in the **Actions** tab.
+- **Locally with Docker:**
+
+```bash
+docker build -t vote-smoke-test -f ./vote/Dockerfile ./vote
+docker run -d --name vote-smoke-test -p 8080:80 vote-smoke-test
+curl -i http://127.0.0.1:8080/
+docker rm -f vote-smoke-test
 ```
 
-The `vote` app will be running at [http://localhost:8080](http://localhost:8080), and the `results` will be at [http://localhost:8081](http://localhost:8081).
+## Tool Versions
 
-Alternately, if you want to run it on a [Docker Swarm](https://docs.docker.com/engine/swarm/), first make sure you have a swarm. If you don't, run:
+- **Local Docker:** `29.7.2`
+- **Local Git:** `2.53.0.windows.1`
+- **GitHub Actions runner:** `ubuntu-24.04`
 
-```shell
-docker swarm init
-```
+## Limitation
 
-Once you have your swarm, in this directory run:
-
-```shell
-docker stack deploy --compose-file docker-stack.yml vote
-```
-
-## Run the app in Kubernetes
-
-The folder k8s-specifications contains the YAML specifications of the Voting App's services.
-
-Run the following command to create the deployments and services. Note it will create these resources in your current namespace (`default` if you haven't changed it.)
-
-```shell
-kubectl create -f k8s-specifications/
-```
-
-The `vote` web app is then available on port 31000 on each host of the cluster, the `result` web app is available on port 31001.
-
-To remove them, run:
-
-```shell
-kubectl delete -f k8s-specifications/
-```
-
-## Architecture
-
-![Architecture diagram](architecture.excalidraw.png)
-
-* A front-end web app in [Python](/vote) which lets you vote between two options
-* A [Redis](https://hub.docker.com/_/redis/) which collects new votes
-* A [.NET](/worker/) worker which consumes votes and stores them in…
-* A [Postgres](https://hub.docker.com/_/postgres/) database backed by a Docker volume
-* A [Node.js](/result) web app which shows the results of the voting in real time
-
-## Notes
-
-The voting application only accepts one vote per client browser. It does not register additional votes if a vote has already been submitted from a client.
-
-This isn't an example of a properly architected perfectly designed distributed app... it's just a simple
-example of the various types of pieces and languages you might see (queues, persistent data, etc), and how to
-deal with them in Docker at a basic level.
+This smoke test verifies only that the Vote application container starts and serves its root page with HTTP 200. It does not test vote submission, Redis integration, or the complete application stack.
