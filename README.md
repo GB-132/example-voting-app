@@ -24,7 +24,7 @@ The GitHub Actions workflow (`.github/workflows/vote-smoke-test.yml`) runs on pu
   docker run -d --name vote-smoke-test -p 8080:80 vote-smoke-test
   curl -i [http://127.0.0.1:8080/](http://127.0.0.1:8080/)
   docker rm -f vote-smoke-test
-  
+
 ## Limitation
 
 This smoke test verifies only that the Vote application Docker image starts and serves its root page with HTTP 200. It does not test vote submission, Redis integration, or the complete application stack.
@@ -39,3 +39,14 @@ This smoke test verifies only that the Vote application Docker image starts and 
 
 - Baseline commit: `63e9150ca17af4ed05880d4245e486481f73fcb4`
 - Final tested commit: `400115e82923bdb502283b41e840368ae6012897`
+
+## Tool Versions
+
+- Docker version: `Docker version 29.7.2, build a7dcaa6`
+- Git version: `git version 2.53.0.windows.1`
+- GitHub Actions runner: `ubuntu-24.04`
+
+## Assessment Details
+
+- Baseline commit: `63e9150ca17af4ed05880d4245e486481f73fcb4`
+- Final commit: `412b52b0abd17bb262d1812003c32151e40226a2`
